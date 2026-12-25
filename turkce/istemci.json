@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "acad-electrical": {
+      "command": "C:\\MCP\\AutoCAD-Electrical-MCP\\.venv\\Scripts\\acad-electrical-mcp.exe",
+      "env": {
+        "ACAD_MCP_WORKSPACE": "C:\\MCP\\cizimler",
+        "ACAD_MCP_BACKEND": "dxf",
+        "ACAD_MCP_ALLOW_COMMANDS": "0"
+      }
+    }
+  }
+}

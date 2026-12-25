@@ -1,0 +1,5 @@
+﻿manufacturer,catalog,assembly,description,quantity,tags
+DEMO,BTN-NO,,Buton,1,S1
+DEMO,KLM-01,,Klemens,4,"X1:1, X1:2, X1:3, X1:4"
+DEMO,LED-01,,Sinyal lambası,1,H1
+DEMO,RLY-01,,Röle,1,K1

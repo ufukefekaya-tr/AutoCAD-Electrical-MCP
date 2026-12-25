@@ -1,0 +1,3 @@
+turkce/ornekler/**/*.dxf binary
+turkce/ornekler/**/*.wdp binary
+turkce/ornekler/**/*.csv -text whitespace=cr-at-eol

@@ -1,0 +1,7 @@
+﻿drawing,wire_number,from,to,layer,net
+sayfa1.dxf,101,X1:1:1,S1:13,WIRES,1
+sayfa1.dxf,102,S1:14,K1:A1,WIRES,2
+sayfa1.dxf,103,K1:A2,X1:2:2,WIRES,3
+sayfa2.dxf,201,X1:3:3,K1:13,WIRES,1
+sayfa2.dxf,202,K1:14,H1:X1,WIRES,2
+sayfa2.dxf,203,H1:X2,X1:4:4,WIRES,3

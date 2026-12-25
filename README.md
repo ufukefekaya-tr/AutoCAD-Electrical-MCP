@@ -1,550 +1,107 @@
-<p align="center">
-  <img src="docs/images/banner.svg" alt="autocad-electrical-mcp: an AI companion for AutoCAD Electrical: audit projects, report, edit live and draw installations by chatting" width="100%">
-</p>
+# AutoCAD Electrical MCP · Türkçe uygulama rehberi
 
-<p align="center">
-  <a href="https://github.com/Dulaj-04/autocad-electrical-mcp/actions/workflows/ci.yml"><img src="https://github.com/Dulaj-04/autocad-electrical-mcp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/MCP-server-8A63D2" alt="MCP server">
-  <img src="https://img.shields.io/badge/AutoCAD%20Electrical%202026-live%20self--test%20passed-E51050" alt="Live self-test passed on AutoCAD Electrical 2026">
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
-</p>
+AutoCAD açmadan bir atölyenin aydınlatma ve kuvvet planlarını DXF olarak oluşturun. İkinci örnekte iki sayfalı bir elektrik şemasını okuyup malzeme listesini ve kabloların hangi uçları bağladığını Excel’de inceleyin.
 
-<p align="center">
-  <a href="#see-it-in-action">See it</a> ·
-  <a href="#workflows">Workflows</a> ·
-  <a href="#things-to-try">Things to try</a> ·
-  <a href="#where-it-stands">Where it stands</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#skill-and-plugin">Skill and plugin</a> ·
-  <a href="#whats-new-in-020">What's new</a> ·
-  <a href="#roadmap">Roadmap</a> ·
-  <a href="#commands">Commands</a>
-</p>
+**[Kurulum](#kurulum) · [Çizim dosyaları](turkce/ornekler/plan) · [BOM ve bağlantı listesi](turkce/ornekler/rapor/ATOLYE_BOM_FROM_TO.xlsx) · [Özgün proje](https://github.com/Dulaj-04/autocad-electrical-mcp) · [English](README.upstream.md)**
 
-**autocad-electrical-mcp** is an AI companion for **AutoCAD Electrical** and electrical installation design. It connects an assistant (Claude, or ChatGPT through a connector) to your projects: it reads and audits AutoCAD Electrical projects and schematics, produces their reports, edits the drawing open in AutoCAD as you chat, and plans, draws and checks building-services layouts. You describe what you want in plain language; it plans the work with you, asks for the inputs it needs, and checks the result.
+![Dört bölümlü atölyenin MCP tarafından oluşturulan birleşik DXF önizlemesi](turkce/ornekler/plan/Z1_Electrical_Complete.png)
 
-> *"Read LINE3.wdp, tell me which drawings are missing, audit the project, and give me the BOM and the wire from/to list in Excel."*
+*Linux üzerinde yerel MCP sunucusundan alınan DXF önizlemesi. Koyu zemin PNG çıktısına aittir. CAD programında arka plan, görüntüleme ayarına göre değişir.*
 
-> *"Add a socket on the north wall of the Classroom, put it on circuit GF-P02, redraw the route, and undo that."*
-> With AutoCAD open the change appears on screen as you type. Without AutoCAD, the same assistant builds the drawings as editable DXF files with PNG and PDF previews.
+## 1. Atölyenin aydınlatma ve kuvvet planı
 
-> Everything produced is a **DRAFT drawing and calculation aid**. Ratings, factors and table values always come from you and your approved sources; the server never invents them and implies no engineering approval.
+Örnek betiği [mimari altlığı](turkce/ornekler/girdi/atolye.dxf) üretir. MCP sunucusu bu altlığı referans alır. Uygulama önce cihazları ve sekiz devreye ait rotaları önerir. Her değişiklik önizlenip uygulandıktan sonra dosyalar yeniden okunur.
 
-## What you get
+| Görünüm | Düzenlenebilir dosya | Önizleme | Belge |
+|---|---|---|---|
+| Mimari altlık | [DXF](turkce/ornekler/plan/Z1_Architectural_Base.dxf) | [PNG](turkce/ornekler/plan/Z1_Architectural_Base.png) | — |
+| Aydınlatma | [DXF](turkce/ornekler/plan/Z1_Lighting_Design.dxf) | [PNG](turkce/ornekler/plan/Z1_Lighting_Design.png) | [PDF](turkce/ornekler/plan/Z1_Lighting_Design.pdf) |
+| Kuvvet, priz ve klima | [DXF](turkce/ornekler/plan/Z1_Power_Socket_AC_Design.dxf) | [PNG](turkce/ornekler/plan/Z1_Power_Socket_AC_Design.png) | [PDF](turkce/ornekler/plan/Z1_Power_Socket_AC_Design.pdf) |
+| Birleşik elektrik planı | [DXF](turkce/ornekler/plan/Z1_Electrical_Complete.dxf) | [PNG](turkce/ornekler/plan/Z1_Electrical_Complete.png) | [PDF](turkce/ornekler/plan/Z1_Electrical_Complete.pdf) |
 
-| Capability | What it does |
-| --- | --- |
-| **Live editing in AutoCAD** | Place, move, delete and re-route devices in the drawing that is **open**, one undo step per instruction. Your existing symbols can be given stable ids without changing their geometry. |
-| **Plan-first working** | For large requests the assistant writes a goal and a step plan, you approve it, and it tells you exactly which files, Excel sheets, values and decisions it needs from you. |
-| **DIALux import** | Bring a DIALux DWG/DXF layout onto your architecture, attach wattages from a luminaire list, and get a lighting schedule per room. |
-| **Excel input sheets** | Sheets for the load schedule, lighting requirements, luminaire list and cable inputs, with checks that name the row and column of every mistake. Connected load and maximum demand from your factors. |
-| **Drawing packages** | Four views per floor from one model (architectural, lighting, power/sockets/AC, combined) exported to DXF, PNG, A3 PDF and a manifest. |
-| **Checks** | Unique ids, circuits on the right board, routes tied to circuits, devices inside rooms, units and scale warnings, hand edits detected. |
-| **Floor-by-floor gates** | For a multi-floor project only **one floor is open at a time**. A floor is drawn, checked against its count table, and confirmed by you before the next one opens. Questions (floor order, scale, circuit scheme) are asked once, with defaults. |
-| **Protected base drawings** | Architectural bases and templates are hashed and **never written**: live edits and saves are refused on them, each floor is drawn in a copy, and `base_check` proves the originals are unchanged. |
-| **Heavy DIALux exports** | `intake_scan` and `live_inventory` look before touching; `dxf_sanitize` / `live_sanitize` strip DIALux calculation layers and rescale metres to millimetres in a **copy**. |
-| **Placement tables** | Devices are placed from an Excel table (room, type, X, Y, circuit) in batches, then `verify_placement` compares expected and actual counts per room and type. |
-| **Lengths and quantities** | Circuit lengths (route length × ceiling factor) and device/luminaire counts are exported to Excel as named ranges for cable sizing and the BOQ. |
-| **Recovery** | `work_log` records every drawing change; `live_resync` reconciles tracked devices with what is really in the drawing after a crash or reconnect. |
-| **AutoCAD Electrical projects** | Read a `.wdp` project and every schematic in it, from files or from the open drawing: components, terminals, wire numbers, signal arrows and wire networks. |
-| **Electrical reports** | Bill of materials, component, terminal and wire-number lists, wire from/to, parent/child cross-reference, in one Excel workbook. |
-| **Electrical audits** | Duplicate tags and terminals, children without a parent, missing catalog data, unnumbered or duplicate wire numbers, unpaired signal arrows, missing drawings. |
-| **Schematic mode** | Detects AutoCAD Electrical and probes your install. `ae_capture_install` saves what your version exposes so schematic **writing** can be built for it (not built yet). |
-| **Skill and plugin** | A bundled skill tells the assistant when and how to use the tools; one Claude Code plugin install adds both. Every tool carries read-only / destructive hints so clients can auto-approve the safe ones. |
+Toplam 34 öğe bulunur. Bunlar 18 armatür, 7 priz, 3 anahtar, 3 veri prizi, 2 klima bağlantı noktası ve 1 dağıtım panosudur. Örnekte her armatür 24 W kabul edildiği için aydınlatma yükü 432 W çıkar. Aydınlık düzeyi ölçülmedi. [Metraj](turkce/ornekler/rapor/circuit_lengths.xlsx) taslak rotalara dayanır. [Miktar cetvelini](turkce/ornekler/rapor/quantities.xlsx) de inceleyebilirsiniz.
 
-## See it in action
+## 2. İki şemadan malzeme ve kablo listesi
 
-*All pictures below were generated by this server's own tools from a synthetic demo floor (sample data, not a real project). Regenerate them with `python scripts/make_readme_images.py`.*
+Bu örnek kat planından bağımsızdır. [ATOLYE.wdp](turkce/ornekler/girdi/ATOLYE.wdp) ile aynı dizindeki [kumanda](turkce/ornekler/girdi/sayfa1.dxf) ve [sinyal](turkce/ornekler/girdi/sayfa2.dxf) şemaları birlikte okunur. Kodlar ve bileşenler bu deney için üretilmiştir.
 
-### One model, four drawings
-Every view is generated from the same floor model, so they always agree. Labels stay horizontal even when a symbol is rotated.
+| Malzeme | Örnek kod | Etiket | Adet |
+|---|---|---|---:|
+| Buton | BTN-NO | S1 | 1 |
+| Klemens | KLM-01 | X1:1 – X1:4 | 4 |
+| Sinyal lambası | LED-01 | H1 | 1 |
+| Röle | RLY-01 | K1 | 1 |
 
-![The four generated views of the demo floor: architectural, lighting, power and sockets and AC, and combined](docs/images/demo-views.png)
+[Malzeme listesi · CSV](turkce/ornekler/rapor/bom.csv) · [Kablo listesi · CSV](turkce/ornekler/rapor/from_to.csv) · [Sekiz sayfalı Excel raporu](turkce/ornekler/rapor/ATOLYE_BOM_FROM_TO.xlsx)
 
-The combined sheet at full size, with title, DRAFT status line, legend, and separate routes for lighting (red), power (blue) and AC (magenta):
+Örneğin 102 numaralı iletken, S1 butonunun 14 ucundan K1 rölesinin A1 ucuna gider. İkinci sayfada K1 yardımcı kontağı aynı etikete bağlanır. Altı bağlantı geometriden çıkarıldı. Üretim öncesinde bağlantıları kaynak proje ve AutoCAD Electrical raporlarıyla ayrıca kontrol edin.
 
-![Combined electrical drawing of the demo floor](docs/images/demo-combined.png)
+## Kurulum
 
-### A DIALux layout, aligned and imported
-DIALux exports in metres from its own origin, rotated. Two matching points are enough to align it with your architecture (here: 32 symbols placed, **0 outside any room**, residual 0.0000).
+Python 3.10 veya üzeri ve Git gerekir. Komutları kopyanın kökünde çalıştırın. Örnek yeni bir klasör oluşturur. Tekrarlarken çıktı klasörünün adını değiştirin.
 
-![A DIALux export in its own frame next to the same luminaires aligned onto the floor plan](docs/images/demo-dialux-import.png)
+### Windows · PowerShell
 
-The lighting schedule that results (sample wattages from a luminaire list; installed load only, no demand factor, no lux calculation):
-
-| Room | Luminaires | Installed | Area | W/m² |
-| --- | ---: | ---: | ---: | ---: |
-| LABORATORY | 13 | 435 W | 54.0 m² | 8.06 |
-| CLASSROOM | 13 | 435 W | 54.0 m² | 8.06 |
-| CORRIDOR | 5 | 60 W | 31.2 m² | 1.92 |
-| STORE | 1 | 12 W | 12.0 m² | 1.00 |
-| **Total** | **32** | **942 W** | | |
-
-### Excel sheets you fill in
-The assistant creates the sheet, tells you what to enter, then reads it back and checks it. Grey columns are visible Excel formulas; required columns are marked `*`.
-
-![The load schedule workbook with sample loads](docs/images/demo-load-schedule.png)
-
-Placement uses the same idea: the assistant creates a **placement table**, you (or it, from your instructions) list one device per row, and nothing is drawn until the table passes its checks. Rooms that all received identical device lists are refused as a probable copied template, unless you say it is intended.
-
-![The placement table workbook with sample devices for two rooms](docs/images/demo-placement-table.png)
-
-From that sample, `load_summary` reports (and refuses to hide the gap): connected **211.58 kW**, demand **207.96 kW**, essential **200.5 kW**, and `complete: false` because the fire alarm panel (`1F-FIRE`) has **no demand factor**, so it is left out of the demand total, never assumed to be 1.
-
-### A plan that tells you what it needs
-This is real `plan_show` output after three steps of the *load and maximum demand* plan:
-
-```text
-# Load schedule and maximum demand  (approved)
-
-**Goal:** Connected load and maximum demand per floor and board from approved factors.
-**Progress:** 3/6 steps
-
-- [x] l1. Create the load schedule workbook
-- [x] l2. Fill in loads (you, in Excel)
-- [x] l3. Check the workbook
-- [ ] l4. Connected load and maximum demand (waiting: needs demand_factors)
-- [ ] l5. Essential load total for generator selection (waiting: after l4; needs essential_loads, pump_data) [not automated yet]
-- [ ] l6. Review results with the user and record decisions (waiting: after l4)
-
-**Needed from you:**
-- Demand/diversity factors and their source (demand_factors): Fill the Demand factor column per row (0-1) and name the source. Leave blank if unknown: it will be listed as missing, not assumed.
-- Which loads are essential (run on the generator): Mark the Essential column Y/N per row.
-- Pump data (2 x 100 kW): starting method, efficiency, power factor
+```powershell
+git clone https://github.com/ufukefekaya-tr/AutoCAD-Electrical-MCP.git
+cd AutoCAD-Electrical-MCP
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\acad-electrical-mcp.exe --selftest
+.\.venv\Scripts\python.exe turkce\deney.py deneme-01
 ```
 
-## How it fits together
+[Windows kurucusu](scripts/install-windows.ps1) varsayılan olarak sanal ortam oluşturur, temel paketi kurar, sunucuyu sınar ve Claude Desktop ayarını yedekleyip düzenler. Ayarın değişmemesi için betiğe `-NoConfig` verin. Betiğin temel kurulumu `pywin32` içermez. Canlı COM bağlantısı için lisanslı AutoCAD Electrical bulunan Windows bilgisayarda ayrıca şu komut gerekir.
 
-![Architecture: AI client, the MCP server with its modules, and the targets it works on](docs/images/architecture.svg)
-
-## Workflows
-
-### 1. Plan-first: from a big request to a checked result
-![Plan-first workflow: you ask, goal drafted, you approve, inputs requested, steps run, checked output](docs/images/workflow-plan-first.svg)
-
-Ready-made plan templates: **lighting from DIALux**, **load schedule and maximum demand**, **cable and protection inputs**, **drawing from a reference**, **SLD and BOQ**, and **the whole project** as a roadmap. Steps that are not automated yet are labelled so a plan never pretends otherwise. Details: [docs/planning.md](docs/planning.md).
-
-> *Try:* "I need the lighting for the whole 4th floor from our DIALux model, then the load schedule. Plan it first and tell me what you need from me."
-
-### 2. DIALux layout to lighting schedule
-| Step | Tool | You provide |
-| --- | --- | --- |
-| Floor model from your architecture | `prepare_floor_model` | the DXF/DWG and the room list |
-| See what the export contains | `dialux_inspect` | the DIALux DWG/DXF export (luminaires as blocks) |
-| Align it to the architecture | `dialux_align` | two points seen in both drawings |
-| Check wattages | `import_luminaire_list` | the luminaire list (CSV/XLSX) |
-| Import as a reviewable changeset | `dialux_import`, `preview_changes` | a decision after reviewing counts, warnings, missing wattages |
-| Draw it | `apply_changes` or `live_import_luminaires` | approval (the live import does a dry run first) |
-| Total the load | `lighting_schedule` | |
-
-Guard rails: a scale/units check, a count of luminaires outside every room, and a list of types without wattage. Guide: [docs/dialux.md](docs/dialux.md).
-
-### 3. A multi-floor project, one floor at a time
-![Floor workflow: intake, slim the export, working copy, open the floor, fill the table, place and route, verify counts, you confirm](docs/images/workflow-floor-set.svg)
-
-This is the workflow learned from running the server on a real six-floor project. The assistant:
-
-1. **Scans your inputs first** (`intake_scan`): which floors exist, which are missing, duplicate files, floors whose scale disagrees, heavy DIALux layers, DWGs it cannot read.
-2. **Asks everything once, with defaults** (floor order, units, circuit scheme, socket heights) and writes the answers into the plan.
-3. **Never touches a base drawing** (`base_register`, `floor_from_base`); each floor is drawn in its own copy.
-4. **Opens one floor** (`plan_approve_floor`), places devices from a table (`place_from_table` or `live_place_from_table`, in batches with a pause between them), runs `verify_placement`, and shows you the floor.
-5. **Waits for you** (`plan_confirm_floor`) before the next floor can open. Open questions are kept in a list (`plan_note` kind `open`, `plan_resolve`) so none are forgotten.
-6. **Tells you what a change affects** (`plan_impact`): for example a new demand factor changes cable sizes, the SLD, the BOQ and the report, but not the CAD drawings.
-
-Prompts that start these flows: `start_project`, `new_floor`, `finish_floor_set`. `plain_language` makes the assistant describe each step without jargon. Guide: [docs/project-workflow.md](docs/project-workflow.md).
-
-> *Try:* "Start a project for floors GF to 6F. Scan this folder first, tell me what is missing, and ask me what you need before drawing anything."
-
-### 4. Heavy DIALux exports
-![Heavy export flow: raw export, inspect first, slim copy, align and import](docs/images/workflow-heavy-export.svg)
-
-Raw DIALux DWGs can hold hundreds of thousands of calculation objects in metres. `live_inventory` (or `intake_scan` for files on disk) reports what is heavy **without changing anything**; `live_sanitize` / `dxf_sanitize` then make a slim millimetre copy (dry run first, an explicit copy confirmation, the source hash checked afterwards). Then the normal alignment and import apply.
-
-### 5. Live editing in AutoCAD
-![Live mode: you say it, the tool call runs, AutoCAD draws it, you see it and can undo](docs/images/workflow-live.svg)
-
-An example session:
-
-```text
-You     live_connect, then adopt the symbols already in this drawing for floor 4F
-Claude  Attached to the open drawing. Recognised the luminaires, sockets, emergency
-        symbols, AC units and switches and gave each a stable id (4F-LUM-01 ... DB-4F).
-You     Put a socket on the north wall of the Classroom, 1 m in from the left corner,
-        circuit 4F-P02 on DB-4F, and redraw that route.
-Claude  Placed 4F-SKT-34, assigned it to 4F-P02, redrew the route and zoomed there.
-You     Undo that. Now move DB-4F 2 m left.
-Claude  Undone (one step). Moved DB-4F; routes through it are marked stale, redrawing 4F-P02.
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[autocad]"
 ```
 
-*An illustration of the flow, not a recording of a real session.*
+Canlı araçlar etkin masaüstündeki açık çizimi değiştirebilir. Başlamadan önce test için ayrılmış bir kopya açın. [Canlı kullanım belgesi](docs/live.md).
 
-Every device is wrapped in a named AutoCAD group `ACADE_<id>`, which survives saving and your own hand edits. Guide: [docs/live.md](docs/live.md).
+### Linux · Bash
 
-### 6. Offline drawing package (no AutoCAD needed)
-`prepare_floor_model` → `plan_devices` / `propose_lighting_grid` / `set_circuit_assignment` / `plan_routes` → `preview_changes` → `apply_changes` → `validate_drawing` → `export_package`. The output folder holds a DXF, PNG and PDF per view and a `manifest.json` with file hashes and the validation result. Reference drawings are never modified, and a repeated plan creates no duplicates.
-
-### 7. Loads to maximum demand with Excel
-`workbook_create` → you fill in `load_schedule.xlsx` → `workbook_read` (row and column of every problem) → `load_summary` → results and assumptions recorded in the plan. Demand factors are yours; missing ones are reported, not defaulted.
-
-### 8. Schematic mode (optional, read-only for now)
-Say "switch to schematic mode". `sch_detect` reports whether Electrical is loaded (with evidence), `sch_read` lists components, tags and wire numbers, `sch_probe` lists the commands your install exposes. The plan-symbol tools are blocked in this mode so the two are never mixed by accident.
-
-### 9. AutoCAD Electrical project: read, audit, report
-| Step | Tool | Gives you |
-| --- | --- | --- |
-| Open the project | `ae_project` | Drawing list with descriptions, sections and sub-sections; drawings missing on disk; lines the reader did not recognise |
-| See what is in it | `ae_read` | Per drawing: components, children, terminals, wire numbers, signal arrows, wire networks |
-| Check it | `ae_audit` | Errors, warnings and notes with the drawing and tag for each |
-| Report it | `ae_report` | One Excel workbook: BOM, components, terminals, wire numbers, from/to, cross-reference, audit |
-
-Each reads a `.wdp` project, a single drawing or a folder from disk (DXF, or DWG with the free ODA File Converter), or the drawing open in AutoCAD (`source="open"`); both give the same result. Wire networks and the from/to list are derived from the wire geometry, so treat wiring findings as a check against AutoCAD Electrical's own reports. Guide: [docs/electrical.md](docs/electrical.md).
-
-> *Try:* "Audit C:\Projects\Line3\LINE3.wdp and list the errors first."
-
-### 10. First run on a new PC: prove it, then capture your install
-`live_selftest` proves the AutoCAD link; `live_acceptance_run` then tries every live tool once on a scratch drawing and saves a pass/fail report; `ae_capture_install` saves what your AutoCAD Electrical version exposes (commands, functions, symbol attribute names). Sending those two files back is how the untested live tools get confirmed and the schematic writing tools get built for your version.
-
-## Things to try
-
-| Say this | What happens | Needs |
-| --- | --- | --- |
-| "Run `acad-electrical-mcp --selftest`" (terminal) | Starts the server, lists the tools, exits 0 if healthy | nothing |
-| "Run `live_selftest`" | Draws, moves, routes and removes test objects in the open drawing to prove the connection | AutoCAD open, scratch drawing |
-| "`live_connect`, then `live_scan`" | Reports layers, units and the symbols it recognises, changes nothing | a drawing open |
-| "Adopt the symbols on floor 4F, ignoring pieces under 100 mm" | Gives existing symbols stable ids without touching geometry | a drawing open |
-| "Move DB-4F 2 m left, then undo" | Moves it, flags stale routes, undoes in one step | adopted devices |
-| "Register `sample_floor.dxf` as floor GF of project demo with these rooms…" | Builds the floor model from a reference | a DXF |
-| "Propose a lighting grid in the Laboratory at 2.5 × 2 m on circuit GF-L01, preview it, then apply" | Draft placement as a changeset you review first | a floor model |
-| "Export the package" | DXF, PNG, A3 PDF and a manifest with validation | a floor model |
-| "Run `dialux_inspect` on this export" | Lists block names, counts, layers, units | a DIALux DWG/DXF |
-| "Align the DIALux export using these two points… then import with this luminaire list" | A reviewable changeset with warnings | export + luminaire list + two points |
-| "Create the load schedule workbook and tell me how to fill it in" | Excel sheet with instructions and formulas | nothing |
-| "Check my load schedule and give me connected load and maximum demand" | Row/column errors, then totals from your factors | the filled sheet |
-| "Start a project for floors GF to 6F; scan this folder first" | `intake_scan` inventory, missing floors, scale warnings, questions with defaults | a folder path |
-| "Register the architectural base and make a working copy for 3F" | Hash, protect, copy; the base can never be written | a DWG/DXF base |
-| "Inspect this DIALux drawing before we touch it" | Entities per layer, heavy layers, units (`live_inventory`) | a drawing open |
-| "Slim it down: strip the DLX layers and convert metres to mm" | Dry run, then a cleaned copy (`live_sanitize`, `dxf_sanitize`) | a working copy |
-| "Create the placement table for 3F, I'll fill it" | Excel table with dropdowns and checks | nothing |
-| "Place the table's devices, 40 at a time, then verify" | Batches as single undo steps, then expected vs actual per room | a filled table |
-| "Give me circuit lengths with 10% ceiling allowance, and the quantities" | Excel ranges for cable sizing and BOQ | routes drawn |
-| "What did you change today? Resume where we stopped" | `work_log`, `live_resync` | a previous session |
-| "If I change the demand factors, what is affected?" | `plan_impact` before anything changes | nothing |
-| "Plan the whole project from the work plan" | A roadmap of separate plans with what is automated and what is not | the work plan |
-| "Switch to schematic mode and run `sch_detect`" | Evidence on whether Electrical is loaded; counts of components and wires | AutoCAD Electrical |
-| "Read this `.wdp` and tell me which drawings are missing" | Drawing list with sections and descriptions, missing files, unrecognised lines (`ae_project`) | a `.wdp` file |
-| "Audit the project and list the errors first" | Duplicate tags, orphan children, unnumbered wires, missing catalog data... (`ae_audit`) | a `.wdp`, drawing or folder |
-| "Give me the BOM and from/to list in Excel" | One workbook with every report and the audit (`ae_report`) | a `.wdp`, drawing or folder |
-| "Audit the drawing that is open" | The same checks on the open schematic (`source="open"`) | AutoCAD Electrical open |
-| "Run the acceptance run on this scratch drawing" | Every live tool tried once, cleaned up, pass/fail JSON (`live_acceptance_run`) | a new scratch drawing |
-| "Capture my install so schematic tools can be built" | One JSON file with commands, functions and attribute names (`ae_capture_install`) | AutoCAD Electrical with a schematic open |
-
-## Where it stands
-
-![Coverage of the 13-part electrical installation work plan](docs/images/roadmap.svg)
-
-| Area | Status |
-| --- | --- |
-| Offline workflow, exports, validation, MCP protocol, plan-first, Excel sheets, DIALux logic | Automated tests on Python 3.10 and 3.12 (CI) |
-| Server install, Claude Desktop connection | Confirmed on a Windows PC |
-| `live_selftest` on **AutoCAD Electrical 2026**, AutoLISP link | Confirmed on real AutoCAD |
-| `live_adopt`, `live_delete`, `live_undo`, `live_zoom`, `live_texts`, `live_import_luminaires`, `live_inventory`, `live_sanitize`, `live_resync`, `live_place_from_table`, `live_verify_placement`, `live_circuit_lengths`, `sch_*` | Tested against a simulated AutoCAD only; `live_acceptance_run` on a scratch drawing tests them all in one go: send its report |
-| `.wdp` reading, schematic reading, reports, audits (`ae_*`) | Automated tests on synthetic projects and drawings, from files and from a simulated AutoCAD. **Not yet run on a real AutoCAD Electrical project**: the `.wdp` line markers for sections and descriptions are partly from memory, so unknown lines are reported, not guessed |
-| Floor gates, protected bases, `intake_scan`, `dxf_sanitize`, placement tables, verification, lengths and quantities | Automated tests (offline and simulated AutoCAD) |
-| DIALux import | Tested on synthetic DIALux-style exports; **not yet run on a real DIALux export**. The real export folder was not available when the latest features were built, so run `intake_scan` on it and report the output to tune the importer |
-| Schematic insert / wiring / wire numbering / retag, panel layout | Not built: needs the `ae_capture_install` file from a real install |
-| Wire from/to | Derived from wire geometry, not AutoCAD Electrical's wire database: a strong check, not a replacement for its reports |
-| Transformer, generator, automated cable sizing and protection, SLD, BOQ | Not built; Excel inputs and formulas exist for cables and protection |
-| Layouts and viewports | Not supported (model space only) |
-
-DWG output offline needs the free [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter); otherwise `export_package` lists DWG as skipped with the reason. Floor-plan routes are drawing geometry, not an AutoCAD Electrical wire network.
-
----
-
-## Quick start
-
-> Naming: the repository is `autocad-electrical-mcp`; the Python package and the command it installs are `acad-electrical-mcp`.
-
-### Windows (recommended, includes live AutoCAD)
-1. Download this repo (*Code → Download ZIP*) and extract it to a permanent folder such as `C:\Tools\autocad-electrical-mcp`.
-2. In PowerShell, inside that folder:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1
-   ```
-   It creates the venv, installs, runs the self-test and adds the server to Claude Desktop's config.
-3. Quit Claude Desktop from the tray, reopen, start a **new** chat.
-
-Step-by-step with troubleshooting: [docs/windows-setup.md](docs/windows-setup.md).
-
-### Any OS (offline mode)
 ```bash
-git clone https://github.com/Dulaj-04/autocad-electrical-mcp.git && cd autocad-electrical-mcp
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -e .
-acad-electrical-mcp --selftest                         # prints "SELFTEST OK ... 89 tools"
-acad-electrical-mcp --make-sample sample_floor.dxf     # optional demo drawing
-```
-Python 3.10+. Output goes to `./acad_mcp_workspace` (change with `ACAD_MCP_WORKSPACE` or `--workspace`).
-
-### Connect to an AI client
-
-**Claude Desktop** — add to `claude_desktop_config.json` (full path to the venv's executable, doubled backslashes on Windows; the Windows installer does this for you):
-```json
-{
-  "mcpServers": {
-    "acad-electrical": {
-      "command": "C:\\Tools\\autocad-electrical-mcp\\.venv\\Scripts\\acad-electrical-mcp.exe",
-      "env": { "ACAD_MCP_WORKSPACE": "C:\\Users\\YOU\\Documents\\acad_drawings" }
-    }
-  }
-}
+git clone https://github.com/ufukefekaya-tr/AutoCAD-Electrical-MCP.git
+cd AutoCAD-Electrical-MCP
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/acad-electrical-mcp --selftest
+MPLBACKEND=Agg .venv/bin/python turkce/deney.py deneme-01
 ```
 
-**Claude Code, as a plugin (server + skill in one step)** — needs [uv](https://docs.astral.sh/uv/):
-```text
-/plugin marketplace add Dulaj-04/autocad-electrical-mcp
-/plugin install autocad-electrical
-```
+[Deney betiği](turkce/deney.py) kendi yerel MCP sunucusuna stdio üzerinden bağlanır. Bu örnek için yapay zekâ sağlayıcısı, API anahtarı veya AutoCAD kurulumu gerekmez. `deneme-01/offline` klasöründe çizimler, `reports` altında Excel ve CSV dosyaları, `calls` altında araç yanıtları, `proof.json` içinde kontrol sonuçları bulunur.
 
-**Claude Code, server only**
-```bash
-claude mcp add acad-electrical -- /full/path/to/.venv/bin/acad-electrical-mcp
-```
+### İstemciye bağlama
 
-**ChatGPT / any remote MCP client** — needs HTTPS, so run the HTTP transport behind a tunnel:
-```bash
-acad-electrical-mcp --transport http --port 8000 --allowed-host abc123.ngrok-free.app
-```
-Then add `https://abc123.ngrok-free.app/mcp` as a connector (ChatGPT *Settings → Connectors*, developer mode; availability depends on your plan). The HTTP endpoint has **no authentication**, so keep the tunnel short-lived. Live AutoCAD tools only work when the server runs on the same Windows PC as AutoCAD.
+Mevcut MCP yapılandırmanıza [örnek ayardaki](turkce/istemci.json) sunucu kaydını ekleyin. Komut ve çalışma klasörü yollarını kendi bilgisayarınıza göre değiştirin. Linux’ta komut yolu sanal ortamın `bin/acad-electrical-mcp` dosyasıdır. Varsayılan çevrimdışı arka uç `dxf` olarak kalabilir.
 
----
+> ATOLYE.wdp dosyasını ae_project ile aç. ae_read ile iki sayfayı incele. ae_audit bulgularını göster. ae_report ile önce bom, sonra from_to raporlarını çıkar. Kaynak dosyaları değiştirme.
 
-## Commands
+## Doğrulamanın kapsamı
+
+- Linux’ta `--selftest` sunucu bağlantısını sınadı ve 89 araç listeledi. Araçların bir kısmı Windows ve açık bir AutoCAD oturumu gerektirir.
+- Atölye örneğinde MCP dört DXF, dört koyu PNG ve üç PDF üretti. Dört görünüm yeniden okundu. Çizim doğrulamasında hata veya uyarı bulunmadı.
+- Şema örneğinde iki sayfa, dört malzeme kalemi, yedi parça ve altı kablo bağlantısı doğrulandı. Buradaki WDP ve DXF girdileri sentetik eğitim örnekleridir.
+- Windows kurucusu, gerçek COM oturumu, DWG dönüştürme ve fiziksel saha uygulaması bu Linux çalışmasında sınanmadı. PDF yazdırmadan önce sayfa ölçüsünü kontrol edin. Eğitim dosyaları mühendislik onayı taşımaz.
+
+## Kaynak ve lisans
+
+Özgün yazılım **[Dulaj-04 / Dulaj Wickramanayake](https://github.com/Dulaj-04/autocad-electrical-mcp)** tarafından geliştirilmiştir. [Temel commit](https://github.com/Dulaj-04/autocad-electrical-mcp/tree/7d573629fdf6a483791b81aa16d1bc84adbb48ce) · [MIT lisansı](LICENSE) · Copyright (c) 2026 Dulaj Wickramanayake.
+
+Türkçe kurulum, eğitim girdileri, çıktı örnekleri ve ek test Ufuk Efe Kaya tarafından hazırlandı. Kaynak sunucu ve lisans metni korunmuştur. Bu bağımsız topluluk çalışması Autodesk tarafından yayımlanmamıştır. AutoCAD ve üretici lisansları bu depoya dahil değildir.
 
 <details>
-<summary><b>MCP tools (89)</b>: what the assistant can call. Full parameters: <a href="docs/tools.md">docs/tools.md</a> (generated from the running server)</summary>
+<summary>89 aracın teknik adları</summary>
 
-| Group | Tool | What it does |
-| --- | --- | --- |
-| **Plan-first** | `plan_templates` | List the plan templates (DIALux lighting, load and maximum demand, cable and protection, drawing from reference, SLD/BOQ, whole project) and the Excel sheets. |
-| | `plan_define` | Start a plan for a large request: goal, success criteria, scope, optional template. Draft until you approve it. |
-| | `plan_show` / `plan_next` | Current plan with progress, what is ready, and exactly what is needed from you. |
-| | `plan_approve` | Record that you agreed to the goal (only after you said yes). |
-| | `plan_update_step` | Start/finish a step with a result; refused while inputs are missing. |
-| | `plan_provide_input` | Record a file/value/decision you supplied; unblocks the steps that need it. |
-| | `plan_add_step` / `plan_add_input` / `plan_note` | Extend the plan; record assumptions, decisions, sources and **open items**. |
-| | `plan_resolve` | Close an open item with how it was resolved. |
-| | `plan_impact` | What a change (demand factors, luminaires, circuits, architecture...) affects downstream, before you make it. |
-| **Floor gates** | `plan_approve_floor` | Open ONE floor for drawing after you said yes (the previous one must be confirmed). |
-| | `plan_confirm_floor` | Record that you checked the floor and accept it; locks it and lets the next one open. |
-| **Protected bases** | `base_register` | Protect a base drawing: hashed, never written, saves over it refused. |
-| | `base_check` | Prove the registered bases are unchanged. |
-| | `floor_from_base` | Copy a base to a per-floor working file; the base is only read. |
-| **Intake and heavy exports** | `intake_scan` | Read-only inventory of an input folder: kinds, floors, missing floors, duplicates, scale mismatches, heavy DIALux layers, unreadable DWGs. |
-| | `dxf_sanitize` | Slim, scaled COPY of a heavy DXF (strips DIALux layers, metres to mm); source untouched. |
-| | `live_inventory` | Fast census of the open drawing, safe for huge exports: entities per layer, types, blocks, units, extents. |
-| | `live_sanitize` | Same clean-up inside the open drawing, only on a working copy (dry run, then `confirm_copy`). |
-| **Placement tables** | `place_from_table` | Changeset from a filled placement table, in batches; refuses copied-identical rooms. |
-| | `verify_placement` | Expected vs actual device count per room and type, with a mismatch list. |
-| | `live_place_from_table` / `live_verify_placement` | The same, drawn into / checked against the open drawing (one undo step per batch). |
-| **Lengths and quantities** | `export_circuit_lengths` | Route length per circuit x ceiling factor, to Excel as a named range. |
-| | `export_quantities` | Device and luminaire counts per floor, to Excel as a named range, for the BOQ. |
-| | `live_circuit_lengths` | Route lengths from the open drawing; lists circuits without a route and stale routes. |
-| **Recovery** | `work_log` | What the tools changed, newest last, plus the plan's open list. |
-| | `live_resync` | Reconcile tracked devices with the open drawing after a crash or reconnect. |
-| | `live_acceptance_run` | Try every live tool once on a scratch drawing, clean up, save a pass/fail report. |
-| **Excel inputs** | `workbook_create` | Create an Excel sheet for you to fill in (load schedule, lighting requirements, luminaire list, cable/protection inputs, placement table). |
-| | `workbook_read` | Check the filled-in sheet: missing fields, bad numbers, factors outside 0-1, duplicates (row and column given). |
-| | `load_summary` | Connected load and maximum demand by floor/board/category and essential loads, using only the factors you entered. |
-| **Live editing** (Windows + AutoCAD) | `live_connect` | Attach to the open drawing; report name, layers, entity counts, unit scale. Start here. |
-| | `live_selftest` | Create, move, route and delete test objects to prove the connection works. |
-| | `live_scan` | Find symbols (touching LINEs clustered per layer) in the open drawing. |
-| | `live_adopt` | Give existing symbols stable ids (`4F-LUM-01`, `DB-4F`) without changing geometry. |
-| | `live_list_devices` | Tracked devices/routes with live positions; flags hand-moved or deleted ones. |
-| | `live_texts` | Read TEXT (room names, labels) with positions. |
-| | `live_place` | Draw a luminaire / switch / socket / data / ac / emergency / db symbol at x,y. Idempotent. |
-| | `live_import_luminaires` | Draw a DIALux export's luminaires into the open drawing as ONE undo step (dry run first). |
-| | `live_move` | Move a device to x,y or by dx,dy; marks its routes stale. |
-| | `live_delete` | Delete a tracked device. |
-| | `live_assign` | Record a device's circuit and DB. |
-| | `live_route` | Draw or redraw an orthogonal DB → devices route, labelled with the circuit id. |
-| | `live_add_text` / `live_add_polyline` | Add a note or a polyline on a layer. |
-| | `live_zoom` | Pan/zoom AutoCAD to a spot so you can see the change. |
-| | `live_undo` | Undo the last instruction (one undo step per call). |
-| | `live_save` | Save, or Save As. |
-| **AutoCAD Electrical project** | `ae_project` | Read a `.wdp` project: description, settings, drawing list with sections, missing drawings, unrecognised lines. |
-| | `ae_read` | Components, children, terminals, wire numbers, signal arrows and wire networks per drawing (files or the open drawing). |
-| | `ae_report` | BOM, components, terminals, wire numbers, from/to and cross-reference, exported to one Excel workbook with the audit. |
-| | `ae_audit` | Duplicate tags/terminals, orphan children, missing catalog data, wire-number problems, unpaired signals, missing drawings. |
-| | `ae_capture_install` | Save what your AutoCAD Electrical install exposes (commands, functions, attribute names) to one JSON file. |
-| **Mode** | `live_set_mode` | `plan` (default) or `schematic`. |
-| **Schematic** (AutoCAD Electrical) | `sch_detect` | Product/version, Electrical loaded?, AutoLISP bridge OK?, counts of components/wire numbers/wires. |
-| | `sch_check_commands` | Ask AutoCAD whether command names (e.g. `AEPROJECT`) are registered, including compiled Electrical commands. |
-| | `sch_modules` | List loaded compiled modules (ARX); shows whether Electrical's own modules are active. |
-| | `sch_read` | Components (tag, description, location, manufacturer, catalog, terminals), wire numbers, wire layers. |
-| | `sch_probe` | List the AutoLISP commands/functions your install exposes (`c:ae`, `c:wd`, …). |
-| | `sch_run_lisp` | Run AutoLISP (**off** unless `ACAD_MCP_ALLOW_COMMANDS=1`). |
-| **Inspect** (offline) | `register_reference` | Hash and inventory a DXF: layers, entities, blocks, units, extents, text. |
-| | `inspect_drawing` | Inventory a generated view. |
-| | `list_devices` / `list_floors` | Show the floor model / the project's floors. |
-| | `get_preview_image` | Render a PNG of a view. |
-| **DIALux import** (offline) | `dialux_inspect` | Look inside a DIALux DWG/DXF export: block names, counts, layers, attributes, units. Run first. |
-| | `dialux_align` | Shift/rotation/scale that maps the DIALux file onto your architectural drawing, from two matching points. |
-| | `import_luminaire_list` | Read a DIALux/Excel luminaire list (CSV/XLSX): type, quantity, wattage, flux. Missing wattage is reported, never guessed. |
-| | `dialux_import` | Import luminaires into the floor model as a changeset (rooms assigned, wattage attached, re-import updates in place, scale/units check). |
-| | `lighting_schedule` | Luminaires and installed watts per room and floor (W/m² when areas are known), flagging missing wattages. |
-| **Prepare** | `prepare_floor_model` | Register the architectural reference and rooms; reports name differences instead of overwriting. |
-| | `prepare_template` | Layer colours/lineweights, symbol and text size, status note, title block. |
-| **Plan** | `plan_devices` | Propose devices; repeats create no duplicates. |
-| | `propose_lighting_grid` | Draft luminaire grid in a room (placement only, no lux calculation). |
-| | `set_circuit_assignment` | Create/update a circuit, bind to a DB, assign devices. |
-| | `plan_routes` | Propose an orthogonal route tied to its circuit and DB. |
-| **Apply** | `preview_changes` | Show a changeset: operations, assumptions, conflicts. |
-| | `apply_changes` | Guarded apply (revision, reference hash, hand-edit detection), regenerate, read back. |
-| | `undo_last` | Restore the previous revision. |
-| | `sync_from_drawing` | Adopt device moves made by hand in the CAD file. |
-| **Output** | `generate_views` | Regenerate the four DXF views from the model. |
-| | `export_package` | DXF, DWG (if possible), PNG, A3 PDF and `manifest.json` with hashes and validation. |
-| | `validate_drawing` | Issues with severity, code and message. |
-| **AutoCAD utilities** (Windows) | `acad_status` / `acad_open` | Report the running AutoCAD / open a drawing read-only. |
-| | `acad_run_command` | Send a command line (**off** unless `ACAD_MCP_ALLOW_COMMANDS=1`). |
+**Çevrimdışı çizim, proje ve rapor araçları**
+
+`ae_audit`, `ae_project`, `ae_read`, `ae_report`, `apply_changes`, `base_check`, `base_register`, `dialux_align`, `dialux_import`, `dialux_inspect`, `dxf_sanitize`, `export_circuit_lengths`, `export_package`, `export_quantities`, `floor_from_base`, `generate_views`, `get_preview_image`, `import_luminaire_list`, `inspect_drawing`, `intake_scan`, `lighting_schedule`, `list_devices`, `list_floors`, `load_summary`, `place_from_table`, `plan_add_input`, `plan_add_step`, `plan_approve`, `plan_approve_floor`, `plan_confirm_floor`, `plan_define`, `plan_devices`, `plan_impact`, `plan_next`, `plan_note`, `plan_provide_input`, `plan_resolve`, `plan_routes`, `plan_show`, `plan_templates`, `plan_update_step`, `prepare_floor_model`, `prepare_template`, `preview_changes`, `propose_lighting_grid`, `register_reference`, `set_circuit_assignment`, `sync_from_drawing`, `undo_last`, `validate_drawing`, `verify_placement`, `work_log`, `workbook_create`, `workbook_read`
+
+**AutoCAD oturumu veya Windows gerektiren araçlar**
+
+`acad_open`, `acad_run_command`, `acad_status`, `ae_capture_install`, `live_acceptance_run`, `live_add_polyline`, `live_add_text`, `live_adopt`, `live_assign`, `live_circuit_lengths`, `live_connect`, `live_delete`, `live_import_luminaires`, `live_inventory`, `live_list_devices`, `live_move`, `live_place`, `live_place_from_table`, `live_resync`, `live_route`, `live_sanitize`, `live_save`, `live_scan`, `live_selftest`, `live_set_mode`, `live_texts`, `live_undo`, `live_verify_placement`, `live_zoom`, `sch_check_commands`, `sch_detect`, `sch_modules`, `sch_probe`, `sch_read`, `sch_run_lisp`
+
+[Parametreler ve ayrıntılar](docs/tools.md)
 
 </details>
-
-<details>
-<summary><b>Command line and environment variables</b></summary>
-
-| Command | Purpose |
-| --- | --- |
-| `acad-electrical-mcp` | Start the MCP server on stdio (what Claude Desktop/Code launches). |
-| `acad-electrical-mcp --transport http --port 8000 [--host H] [--allowed-host NAME]` | Streamable HTTP for remote clients such as ChatGPT. |
-| `acad-electrical-mcp --selftest` | Start the server, list its tools, exit 0 if healthy. Run this first when anything is wrong. |
-| `acad-electrical-mcp --make-sample FILE.dxf` | Write a small demo architectural floor. |
-| `acad-electrical-mcp --workspace DIR` / `--backend dxf\|autocad` | Choose the project/output folder / drawing backend. |
-| `acad-electrical-mcp --version` | Print the version. |
-| `python scripts/gen_tool_docs.py [--check]` | Regenerate (or verify) `docs/tools.md`. |
-| `python scripts/make_readme_images.py`, `python scripts/make_diagrams.py` | Regenerate the README pictures from the real tools. |
-| `scripts\install-windows.ps1 [-Workspace DIR] [-NoConfig]` | One-shot Windows setup. |
-
-| Variable | Meaning |
-| --- | --- |
-| `ACAD_MCP_WORKSPACE` | Folder for models, plans, Excel sheets and outputs (default `./acad_mcp_workspace`). |
-| `ACAD_MCP_BACKEND` | `dxf` (default, offline) or `autocad` (COM) for the offline generator. |
-| `ACAD_MCP_REQUIRE_PLAN` | `1` = strict: tools that change drawings refuse until a plan goal is defined and approved. Off by default. |
-| `ACAD_MCP_ALLOW_COMMANDS` | `1` enables `acad_run_command` and `sch_run_lisp`. Off by default because they can change any open drawing. |
-
-Prompts offered to MCP clients: `plan_a_request`, `lighting_from_dialux`, `load_schedule_and_demand`, `project_roadmap`, `start_project`, `new_floor`, `finish_floor_set`, `plain_language`.
-</details>
-
-## How it works
-- **Offline:** one JSON *floor model* per floor (rooms, devices, circuits, routes) is the source of truth; all four views are generated from it. Edits are *changesets*: plan → `preview_changes` → `apply_changes`, guarded by model revision, the reference file hash and hand-edit detection, with a snapshot for `undo_last`. Deterministic ids make repeated plans idempotent.
-- **Live:** each device or route is drawn as plain LINE/polyline/TEXT in your reference style on your layers and wrapped in a named AutoCAD group, inside an undo mark. Symbol size comes from the geometry (your reference drawings are millimetres although their header says metres).
-- **Plan-first:** the server tells the assistant to define a goal and get approval before large work, and stores the plan per project (`plan.json`). Strict mode (`ACAD_MCP_REQUIRE_PLAN=1`) makes drawing-changing tools enforce it.
-- **Safety rails:** base drawings are registered by SHA-256 and refused for any write or save; every drawing change is appended to a work log; each instruction is one undo step; a floor cannot be drawn unless it is the one open floor (always in strict mode, `ACAD_MCP_REQUIRE_PLAN=1`; the assistant is also told to follow the same order without it).
-- **Schematic:** reads AutoCAD Electrical blocks and attributes and talks to AutoLISP by sending an expression and reading the answer back through a system variable.
-- **Electrical projects:** a `.wdp` reader, then each drawing (DXF on disk, or the open drawing over COM) is reduced to the same plain structure: blocks with attributes and attribute positions, and wire lines. Components, pins (`TERMnn` with their `X?TERMnn` connection points), wire networks (touching ends and T-junctions), wire numbers, reports and audits are computed from that, so both sources give identical results.
-- **Skill:** `skills/autocad-electrical/` tells the assistant which tools fit which job and the safety rules; `scripts/check_skill.py` (run in CI) fails if the skill names a tool the server does not have. Every tool carries MCP read-only / destructive hints.
-
-## Skill and plugin
-The repository is also a Claude Code plugin and plugin marketplace:
-
-| File | Purpose |
-| --- | --- |
-| `skills/autocad-electrical/SKILL.md` | When to use the server, which tools fit which job, the rules that keep drawings safe |
-| `skills/autocad-electrical/references/` | Short guides loaded only when needed: setup, Electrical projects, live editing, building services |
-| `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Plugin and marketplace manifests (`/plugin marketplace add Dulaj-04/autocad-electrical-mcp`) |
-| `.mcp.json` | Starts the server for the plugin with `uvx` |
-
-Other agents that read `SKILL.md` skills can use the `skills/autocad-electrical/` folder as is, with the MCP server configured separately.
-
-### Free and Pro skills
-| | Free `autocad-electrical` (this repository) | Pro `autocad-electrical-pro` (separate) |
-| --- | --- | --- |
-| Tools covered | the main tools for each job | every tool, with when to use it and whether it needs your approval |
-| Guides | short: setup, Electrical projects, live editing, building services | full: setup, troubleshooting, live editing, schematic mode, offline drawings, planning and floor gates |
-| Playbooks for complete jobs | none | 8: project audit and handover pack, panel builder pack, revision comparison, first run on a new PC, multi-floor layouts, DIALux to lighting schedule, load schedule to maximum demand, cable schedule inputs |
-| Question sets with defaults, handover note templates | none | included |
-
-The server and the free skill are MIT and stay free. The Pro skill is maintained separately by the author of this repository.
-
-## What's new in 0.2.0
-- **AutoCAD Electrical projects:** `ae_project`, `ae_read`, `ae_report`, `ae_audit` read `.wdp` projects and schematics from files or the open drawing, and produce the BOM, terminal, wire-number, from/to and cross-reference reports and the audit in Excel.
-- **First run on your PC:** `live_acceptance_run` tests every live tool on a scratch drawing; `ae_capture_install` records what your AutoCAD Electrical version exposes.
-- **Skill and plugin:** the bundled `autocad-electrical` skill and a one-step Claude Code plugin install.
-- **Safety hints:** every tool is marked read-only or destructive for MCP clients.
-- **Fixes:** `--workspace` now moves plans, protected bases and the work log too; live tracking no longer mixes up drawings with the same name in different folders.
-- **CI:** the skill is checked against the server's tools; a trial Windows job runs the tests.
-
-## Roadmap
-| Next | What | Needs |
-| --- | --- | --- |
-| Project profile | Your own layers, symbols (your blocks), naming and extra device types (fire alarm, CCTV, isolators) instead of the built-in defaults | your standards |
-| Fewer, merged tools | One tool where a file and a live version exist today; tool sets loaded by mode | |
-| Calculations and deliverables | Cable sizing and protection checks, bill of quantities, single-line diagram, sheets with title blocks | your design standard's table values |
-| Schematic writing | Insert components and ladders, wires, wire numbering, retag, title-block update | an `ae_capture_install` file |
-| Panel layout | Footprints from the schematic list, balloons, terminal strips | testing on AutoCAD Electrical |
-| Release | PyPI package, one-click Claude Desktop bundle, 1.0 | |
-
-## Repository layout
-```
-.
-├── README.md
-├── pyproject.toml                 package metadata, dependencies, lint config
-├── LICENSE
-├── .github/workflows/ci.yml       lint + tests on Python 3.10 and 3.12, skill check, Windows trial job
-├── .claude-plugin/                plugin.json + marketplace.json (Claude Code plugin)
-├── .mcp.json                      how the plugin starts the server (uvx)
-├── skills/autocad-electrical/     SKILL.md + references/ (setup, Electrical projects, live, building services)
-├── src/acad_electrical_mcp/
-│   ├── server.py                  MCP tools, prompts, CLI, transports (stdio / HTTP)
-│   ├── live.py                    LIVE editing of the open AutoCAD drawing (COM)
-│   ├── schematic.py               AutoCAD Electrical detection, AutoLISP bridge and probe
-│   ├── aeproject.py               .wdp project reader (no AutoCAD needed)
-│   ├── aeschematic.py             schematic reader for files and the open drawing; pins, wire networks
-│   ├── aereports.py               BOM, terminals, wire numbers, from/to, cross-reference, audit, Excel
-│   ├── aecapture.py               install capture and live acceptance run
-│   ├── symbols.py                 plan-symbol geometry in your reference style
-│   ├── plan.py  workbook.py       plan-first engine, floor gates, templates; Excel sheets and load summary
-│   ├── bases.py  intake.py        protected base drawings; read-only input-folder scan
-│   ├── sanitize.py  tables.py     heavy DXF clean-up; placement table, lengths, quantities
-│   ├── oplog.py                   work log of every drawing change
-│   ├── dialux.py                  DIALux export import, alignment, luminaire list, lighting schedule
-│   ├── planner.py  model.py       changesets and the floor model store (offline)
-│   ├── views.py  export.py        generate the four views; DXF/PNG/PDF/manifest
-│   ├── validate.py  inspection.py checks and drawing inventory
-│   ├── template.py  ids.py        layers/colours and id rules
-│   ├── config.py  sample.py       settings, demo drawing
-│   └── backends/                  dxf_backend.py (ezdxf) · autocad_backend.py (COM)
-├── scripts/
-│   ├── install-windows.ps1        one-shot Windows setup
-│   ├── gen_tool_docs.py           builds docs/tools.md from the server
-│   ├── check_skill.py             keeps the skill and plugin files in step with the server
-│   ├── make_readme_images.py      README pictures from the real tools (demo data)
-│   └── make_diagrams.py           README diagrams (SVG)
-├── docs/
-│   ├── windows-setup.md           install + troubleshooting
-│   ├── planning.md                plan-first workflow, templates, Excel input sheets
-│   ├── project-workflow.md        multi-floor workflow: intake, gates, bases, tables, verify, recovery
-│   ├── dialux.md                  importing a DIALux lighting layout
-│   ├── live.md                    live mode and schematic mode guide
-│   ├── electrical.md              AutoCAD Electrical projects: read, report, audit, install capture
-│   ├── tools.md                   every tool and parameter (generated)
-│   └── images/                    README pictures
-├── examples/claude_desktop_config.json
-└── tests/                         offline workflow, live (simulated AutoCAD), DIALux, plan/Excel, project workflow, schematic, Electrical projects, docs and skill
-```
-
-## Troubleshooting
-Run `acad-electrical-mcp --selftest` first: `SELFTEST OK` means the server is fine and the problem is in the client or AutoCAD. See [docs/windows-setup.md](docs/windows-setup.md#common-problems) for the common errors (folder moved, mcp 2.x, no tools in chat) and [docs/live.md](docs/live.md) for live-mode requirements (AutoCAD idle, same Windows user).
-
-## Development
-```bash
-pip install -e ".[dev]"
-ruff check . && pytest -q
-python scripts/gen_tool_docs.py --check     # docs/tools.md must match the server
-python scripts/check_skill.py               # the skill only names tools that exist
-```
-When you add or change a tool, run `python scripts/gen_tool_docs.py`, add it to the README table, and classify it in `READ_ONLY` or `DESTRUCTIVE` in `server.py` if it is either (tests fail if the README misses a tool, a link is broken, or the skill names a tool that does not exist). When the version changes, update `.claude-plugin/*.json` too. The README pictures need matplotlib and, for the Excel picture, LibreOffice Calc and `pdftoppm`.
-
-## License
-MIT
